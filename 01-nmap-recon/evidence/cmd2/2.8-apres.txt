@@ -1,0 +1,31 @@
+HTTP/1.1 200 OK
+Date: Wed, 09 Dec 2026 16:57:07 GMT
+Server: Apache
+X-Powered-By: PHP/5.2.4-2ubuntu5.10
+Content-Type: text/html
+
+<title>404 Not Found</title>
+</head><body>
+<h1>Not Found</h1>
+<p>The requested URL /page-inexistante was not found on this server.</p>
+</body></html>
+Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-11 23:32 -0500
+Nmap scan report for 10.10.10.10
+Host is up (0.0014s latency).
+
+PORT   STATE SERVICE VERSION
+80/tcp open  http    Apache httpd 2.2.8 ((Ubuntu) DAV/2)
+MAC Address: 08:00:27:BE:A8:A0 (Oracle VirtualBox virtual NIC)
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 6.40 seconds
+Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-12 00:18 -0500
+Nmap scan report for 10.10.10.10
+Host is up (0.00085s latency).
+
+PORT   STATE SERVICE VERSION
+80/tcp open  http    Apache httpd (PHP 5.2.4-2ubuntu5.10)
+MAC Address: 08:00:27:BE:A8:A0 (Oracle VirtualBox virtual NIC)
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 6.41 seconds

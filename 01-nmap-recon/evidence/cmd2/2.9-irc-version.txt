@@ -1,0 +1,21 @@
+:irc.Metasploitable.LAN NOTICE AUTH :*** Looking up your hostname...
+:irc.Metasploitable.LAN NOTICE AUTH :*** Couldn't resolve your hostname; using your IP address instead
+:irc.Metasploitable.LAN NOTICE AUTH :*** Couldn't resolve your hostname; using your IP address instead
+:irc.Metasploitable.LAN 001 edilab :Welcome to the TestIRC IRC Network edilab!edilab@10.10.10.5
+:irc.Metasploitable.LAN 002 edilab :Your host is irc.Metasploitable.LAN, running version Unreal3.2.8.1
+:irc.Metasploitable.LAN 003 edilab :This server was created Sun May 20 2012 at 14:04:37 EDT
+:irc.Metasploitable.LAN 004 edilab irc.Metasploitable.LAN Unreal3.2.8.1 iowghraAsORTVSxNCWqBzvdHtGp lvhopsmntikrRcaqOALQbSeIKVfMCuzNTGj
+:irc.Metasploitable.LAN 005 edilab UHNAMES NAMESX SAFELIST HCN MAXCHANNELS=30 CHANLIMIT=#:30 MAXLIST=b:60,e:60,I:60 NICKLEN=30 CHANNELLEN=32 TOPICLEN=307 KICKLEN=307 AWAYLEN=307 MAXTARGETS=20 :are supported by this server
+:irc.Metasploitable.LAN 005 edilab WALLCHOPS WATCH=128 WATCHOPTS=A SILENCE=15 MODES=12 CHANTYPES=# PREFIX=(qaohv)~&@%+ CHANMODES=beI,kfL,lj,psmntirRcOAQKVCuzNSMTG NETWORK=TestIRC CASEMAPPING=ascii EXTBAN=~,cqnr ELIST=MNUCT STATUSMSG=~&@%+ :are supported by this server
+:irc.Metasploitable.LAN 005 edilab EXCEPTS INVEX CMDS=KNOCK,MAP,DCCALLOW,USERIP :are supported by this server
+:irc.Metasploitable.LAN 251 edilab :There are 1 users and 0 invisible on 1 servers
+:irc.Metasploitable.LAN 255 edilab :I have 1 clients and 0 servers
+:irc.Metasploitable.LAN 265 edilab :Current Local Users: 1  Max: 1
+:irc.Metasploitable.LAN 266 edilab :Current Global Users: 1  Max: 1
+:irc.Metasploitable.LAN 422 edilab :MOTD File is missing
+:edilab MODE edilab :+ix
+:irc.Metasploitable.LAN 351 edilab Unreal3.2.8.1. irc.Metasploitable.LAN :FhiXOoE [*=2309]
+:irc.Metasploitable.LAN 005 edilab UHNAMES NAMESX SAFELIST HCN MAXCHANNELS=30 CHANLIMIT=#:30 MAXLIST=b:60,e:60,I:60 NICKLEN=30 CHANNELLEN=32 TOPICLEN=307 KICKLEN=307 AWAYLEN=307 MAXTARGETS=20 :are supported by this server
+:irc.Metasploitable.LAN 005 edilab WALLCHOPS WATCH=128 WATCHOPTS=A SILENCE=15 MODES=12 CHANTYPES=# PREFIX=(qaohv)~&@%+ CHANMODES=beI,kfL,lj,psmntirRcOAQKVCuzNSMTG NETWORK=TestIRC CASEMAPPING=ascii EXTBAN=~,cqnr ELIST=MNUCT STATUSMSG=~&@%+ :are supported by this server
+:irc.Metasploitable.LAN 005 edilab EXCEPTS INVEX CMDS=KNOCK,MAP,DCCALLOW,USERIP :are supported by this server
+ERROR :Closing Link: edilab[10.10.10.5] (Quit: edilab)
