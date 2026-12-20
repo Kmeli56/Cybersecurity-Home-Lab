@@ -30,7 +30,7 @@ This repository records my practical work step by step. For each module you will
 | Component | Role |
 |---|---|
 | VirtualBox host-only network `10.10.10.0/24` | Isolated lab segment with no route to the Internet |
-| Kali Linux | Analyst workstation (Nmap, searchsploit, netcat, curl, Python) |
+| Kali Linux | Analyst workstation (Nmap, searchsploit, netcat, curl, Python, tcpdump, Suricata) |
 | Metasploitable2 | Intentionally vulnerable Linux target |
 | VirtualBox snapshots | Clean rollback points before and after each exercise |
 
@@ -40,7 +40,7 @@ This repository records my practical work step by step. For each module you will
 
 | # | Module | Topics | Status |
 |---|---|---|---|
-| 01 | [Network Reconnaissance with Nmap](01-nmap-recon/) | Host discovery, service/version detection, NSE, CVE validation | ✅ Complete |
+| 01 | [Network Reconnaissance with Nmap](01-nmap-recon/) | Host discovery, service/version detection, NSE, CVE validation, OS fingerprinting, Suricata detection rules | ✅ Commands 1–3 complete |
 | 02 | Network Traffic Analysis | tcpdump, Wireshark/tshark | ⏳ Planned |
 | 03 | Web Security Auditing | HTTP headers, directory enumeration, TLS | ⏳ Planned |
 | 04 | Linux Threat Hunting and Hardening | Logs, persistence, SUID, auditd | ⏳ Planned |
@@ -57,4 +57,6 @@ This repository records my practical work step by step. For each module you will
 - Avoiding false positives (checking version ranges, "introduced-in" versions, configuration preconditions)
 - Risk-based prioritization (CVSS vs real-world exploitability)
 - Hardening and rollback (Apache banner minimization)
+- OS fingerprinting, firewall impact analysis and ground-truth validation
+- Detection engineering: packet analysis with tcpdump, custom Suricata rules validated against captured attack traffic
 - Evidence handling and professional reporting

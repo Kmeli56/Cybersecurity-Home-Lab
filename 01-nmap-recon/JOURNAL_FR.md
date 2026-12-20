@@ -167,6 +167,9 @@ Le serveur a été arrêté avec `Ctrl+C`. Le message `KeyboardInterrupt` qui s'
 
 📸 `2.7-extraction.png`
 
+![Erreur d'indentation](screenshots/erreurs/2.7-erreur-indentation.png)
+![Diagnostic avec cat -n](screenshots/erreurs/2.7-diagnostic-cat.png)
+
 ### 2.8 Durcir la bannière Apache, puis restaurer
 
 **Avant :**
@@ -215,7 +218,10 @@ curl -sI http://10.10.10.10/
 
 **Observation bonus :** l'en-tête `Date` montrait que l'horloge de Metasploitable a du retard (pas de NTP). Au 2.9, le retard atteignait environ 3 jours.
 
-📸 `2.8-avant.png`, `2.8-apres.png`
+📸 `2.8-avant.png`, `2.8-apres.png`, `2.8-cible-modifications.png`, `2.8-cible-restauration.png`
+
+![Erreur de chemin dans nano](screenshots/erreurs/2.8-erreur-chemin.png)
+![Correction des fichiers mal nommés](screenshots/erreurs/2.8-correction-fichiers.png)
 
 ### 2.9 Mini-rapport : de la version au risque
 
@@ -290,7 +296,162 @@ username map script = /etc/samba/scripts/mapusers.sh
 
 ---
 
-## 5. Ce que j'ai appris
+## 5. Commande 3 : détection du système d'exploitation (exercices 3.1 à 3.9)
+
+Les preuves sont dans [`evidence/cmd3/`](evidence/cmd3/). Les exercices prévus pour `srv-web` (non installé) ont été faits sur Metasploitable2. Sur Kali, l'interface du lab est `eth1`.
+
+### 3.1 Détecter l'OS avec `-O`
+
+```
+sudo nmap -n -O 10.10.10.10 | tee 3.1-os.txt
+```
+- **`-O`** envoie des paquets spéciaux et compare les réponses à une base d'**empreintes** de systèmes.
+
+**Résultat :** **« No exact OS matches for host »**, suivi de l'empreinte brute. Je m'attendais à « Linux 2.6.x ». Mais l'empreinte se lit quand même :
+
+| Indice | Valeur | Interprétation |
+|---|---|---|
+| `T=40` | 0x40 = **64** | TTL initial de Linux/Unix |
+| `W=16A0` | **5792** | fenêtre TCP typique de Linux 2.6 |
+| `O=M5B4ST11NW5` | MSS 1460, SACK, horodatage | options TCP classiques de Linux |
+
+**Observation :** sans `-sV`, les noms de services sont des **étiquettes du tableau de Nmap** : 1524 `ingreslock` (en réalité le bindshell root), 2121 `ccproxy-ftp` (ProFTPD), 8180 `unknown` (Tomcat).
+
+📸 `3.1-os-1.png`, `3.1-os-2.png`
+
+### 3.7 Forcer une hypothèse
+
+```
+sudo nmap -n -O --osscan-guess 10.10.10.10 | tee 3.7-osscan-guess.txt
+```
+**Résultat :** `Running (JUST GUESSING): Linux 2.6.X|2.4.X (97%)` et `Aggressive OS guesses: Linux 2.6.9 - 2.6.33 (97%)…`. Nmap précise lui-même : `test conditions non-ideal`.
+
+Des routeurs, caméras et commutateurs (Linksys, AXIS, ExtremeXOS) apparaissent à 93-96 %, parce qu'ils fonctionnent **aussi** sous Linux. `-O` donne la **famille**, pas l'appareil.
+
+📸 `3.7-osscan-guess.png`
+
+### Vérité terrain
+
+Sur la console Metasploitable : `uname -a` → **`Linux metasploitable 2.6.24-16-server … 2008 i686 GNU/Linux`**.
+
+- 2.6.24 est bien dans la plage 2.6.9 - 2.6.33 : l'hypothèse de Nmap était **juste**.
+- Nmap ne pouvait savoir ni la version exacte, ni l'architecture **32 bits** (`i686`), ni l'âge du noyau (**2008**, sans correctifs depuis des années).
+- Au passage : `sudo power off` a échoué (`command not found`). Sur Metasploitable, on éteint avec **`sudo halt`**.
+
+📸 `3.1-verite-terrain.png`
+
+### 3.3 Le TTL d'un simple ping
+
+```
+ping -c 2 10.10.10.10 | tee 3.3-ttl.txt
+```
+**Résultat :** `ttl=64` → Linux/Unix (Windows part de 128). J'ai tapé `-c 2` au lieu de `-c 1` : sans conséquence.
+
+📸 `3.3-ttl.png`
+
+### 3.4 Combiner `-O` et `-sV`
+
+```
+sudo nmap -n -O -sV 10.10.10.10 | tee 3.4-os-sv.txt
+```
+**Résultat :** `-O` dit Linux 2.6 (97 %), et **`-sV`**, par les bannières, donne `Service Info: … OSs: Unix, Linux`. Deux sources **indépendantes** qui concordent : c'est le **recoupement**. Le scan prend 18,41 s, contre environ 12 s pour `-O` seul.
+
+Cette fois, Nmap a affiché directement ses hypothèses, alors qu'au 3.1 il n'avait donné que l'empreinte brute. Le résultat **varie d'un scan à l'autre** à cause du minutage : il faut lancer le scan plusieurs fois.
+
+📸 `3.4-os-sv-1.png`, `3.4-os-sv-2.png`
+
+### 3.5 `-O` sans `sudo`
+
+**Erreurs, puis corrections :**
+
+| Tentative | Problème | Correction |
+|---|---|---|
+| test « sans sudo » | lancé **avec** `sudo` (flèche du haut) : le test ne prouvait rien | relancé **sans** `sudo` |
+| `--unprivilaged` | faute de frappe → `unrecognized option`, fichier vide créé | `--unprivileged`, fichier vide supprimé avec `rm` |
+| `… --unprivileged … \| tee` | fichier **vide** : le message d'erreur part sur **stderr**, que `\|` ne transmet pas | ajout de **`2>&1`** |
+
+**Résultats :**
+- `nmap -n -O` **sans `sudo`** → **fonctionne** sur Kali ;
+- `nmap -n -O --unprivileged 10.10.10.10 2>&1 | tee 3.5-unprivileged.txt` → `TCP/IP fingerprinting (for OS scan) requires root privileges. QUITTING!`
+
+**Pourquoi :** `cat /usr/bin/nmap` montre le script de Kali. Si l'utilisateur n'est pas root (`id -u` ≠ 0), il ajoute **`--privileged`**. Le vrai binaire a les *capabilities* réseau (vu au 1.2), donc la détection d'OS fonctionne sans `sudo`.
+
+📸 `3.5-sans-sudo.png`, `3.5-script-nmap.png`, `3.5-stderr.png`
+
+![Test lancé par erreur avec sudo](screenshots/erreurs/3.5-sudo-oublie.png)
+![Faute de frappe dans l'option](screenshots/erreurs/3.5-faute-frappe.png)
+
+### 3.6 Un pare-feu perturbe la détection
+
+Sur Metasploitable (après un snapshot « avant 3.6 ») :
+```
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -j ACCEPT
+sudo iptables -A INPUT -j DROP
+```
+**Piège de lecture :** `iptables -L -n` affiche la règle 1 comme `ACCEPT all 0.0.0.0/0`, comme si tout était accepté. **`-v`** montre la colonne `in` = **`lo`** : la règle ne concerne que le trafic interne.
+
+Dans Kali : `sudo nmap -n -O 10.10.10.10 2>&1 | tee 3.6-os-pare-feu.txt`
+
+| | Sans pare-feu | Avec pare-feu |
+|---|---|---|
+| Ports | 23 ouverts, 977 fermés | 1 ouvert, **999 filtrés** |
+| Avertissement | — | `could not find at least 1 open and 1 closed port` |
+| Meilleure hypothèse | 97 % | **93 %**, avec des téléphones et des routeurs |
+| Durée | ~12 s | 10,31 s |
+
+J'avais prédit un scan plus long : **faux**. Sur un réseau local, la latence est minuscule et Nmap teste les ports filtrés en parallèle.
+
+**Vue du défenseur :** le compteur de la règle DROP affiche **2 078 paquets** pour un seul scan, soit environ deux par port (Nmap renvoie sa sonde quand il n'a pas de réponse). C'est la signature d'un scan.
+
+**Nettoyage :** `sudo iptables -F INPUT`, puis `-L INPUT -n` → aucune règle. Dans Kali, le ping répond et les ports 21, 22 et 80 sont de nouveau `open`.
+
+📸 `3.6-pare-feu.png`, `3.6-os-pare-feu.png`, `3.6-compteurs.png`, `3.6-nettoyage.png`, `3.6-regles-vides.png`
+
+### 3.8 Voir les paquets anormaux avec tcpdump
+
+Terminal 1 : `sudo tcpdump -i eth1 -nn host 10.10.10.10 -w 3.8-os.pcap`. Terminal 2 : `sudo nmap -n -O 10.10.10.10`. Puis **Ctrl + C** dans le terminal 1 → **2 125 paquets capturés, 0 perdu**.
+
+Lecture du fichier avec des filtres :
+
+| Filtre | Résultat | Test de Nmap |
+|---|---|---|
+| `'tcp[tcpflags] == 0'` | 8 × `Flags [none]` vers le port 21 | **T2** : Linux ne répond pas, Nmap renvoie |
+| `'tcp[tcpflags] & (tcp-fin\|tcp-push\|tcp-urg) == …'` | 2 × `[FSPU]` vers 21, 2 × `[FPU]` vers le port 1 (fermé) | **T3** et **T7** |
+| `'udp or icmp'` | UDP de 300 octets vers 33357 → `ICMP port unreachable` ; pings de 128 et 158 octets | **U1** et **IE** |
+
+**Observations :**
+- tout apparaît **deux fois** : Nmap a relancé ses tests faute de correspondance exacte ;
+- les options TCP sont **artificielles** : `mss 265`, `TS val 4294967295` (la valeur maximale sur 32 bits). C'est une **signature de Nmap** ;
+- deux paquets UDP/138 à 12:09, après le scan : ce sont des annonces **NetBIOS** de Samba, du **bruit de fond**.
+
+📸 `3.8-capture-1.png`, `3.8-capture-2.png`, `3.8-capture-bilan.png`, `3.8-paquets-anormaux-1.png`, `3.8-paquets-anormaux-2.png`
+
+### 3.9 Écrire et tester des règles Suricata
+
+1. Suricata n'était pas installé. **Reconnexion contrôlée** de la carte NAT (`sudo nmcli device connect eth0`), installation (`sudo apt update && sudo apt install -y suricata`, version **8.0.8**), puis **déconnexion immédiate** (`sudo nmcli device disconnect eth0` et câble virtuel décoché). Après la déconnexion, `eth0` reste `UP` mais **sans adresse IP** ; une fois le câble décoché, elle passe en `DOWN`. Je n'ai **pas** lancé la mise à jour des 1 378 paquets proposés, pour garder le lab stable.
+2. Trois règles dans `3.9-nmap-os.rules` : `flags:0` (NULL), `flags:FPU` (exactement FIN+PSH+URG), `flags:+SF` (SYN et FIN, plus d'autres drapeaux possibles). Numéros `sid` à partir de 1 000 000, réservés aux règles personnelles.
+3. Test **hors ligne** sur la capture :
+   ```
+   sudo suricata -r 3.8-os.pcap -S 3.9-nmap-os.rules -k none -l suricata-log
+   ```
+   `-k none` désactive la vérification des sommes de contrôle, **par précaution** : sur la machine émettrice, elles peuvent paraître fausses. **Correction après vérification :** le journal de Suricata indique `No packets with invalid checksum, assuming checksum offloading is NOT used`. La précaution n'était donc **pas nécessaire** pour cette capture. Le même journal confirme `3 rules successfully loaded, 0 rules failed` et un traitement en 0,071 s.
+
+| Règle | Ma prédiction (d'après tcpdump) | Alertes |
+|---|---|---|
+| 1000001 NULL | 8 | **8** |
+| 1000002 FPU | 2 | **2** |
+| 1000003 SYN+FIN | 2 | **2** |
+
+**12 alertes sur 2 125 paquets, exactement comme prévu, sans aucune fausse alerte.**
+
+Note d'affichage : la police du terminal affiche `->` sous forme de flèche `→`. Dans le fichier, ce sont bien deux caractères.
+
+📸 `3.9-nat-connecte.png`, `3.9-suricata-installe-1.png`, `3.9-suricata-installe-2.png`, `3.9-regles.png`, `3.9-nat-deconnecte.png`, `3.9-alertes.png`, `3.9-synthese-isolation.png`
+
+---
+
+## 6. Ce que j'ai appris
 
 1. **Une version n'est pas une preuve.** Il faut vérifier trois choses :
    - la **période de compromission** (vsftpd, UnrealIRCd) ;
@@ -306,14 +467,19 @@ username map script = /etc/samba/scripts/mapusers.sh
    - vérifier avant de supprimer ;
    - nommer les fichiers de façon cohérente ;
    - relire avant d'appuyer sur Entrée.
-8. **Kali en détail :** `/usr/bin/nmap` est un script, et le vrai binaire a des *capabilities* réseau. C'est pour ça que Nmap marche sans `sudo`.
+8. **Kali en détail :** `/usr/bin/nmap` est un script qui ajoute `--privileged`, et le vrai binaire a des *capabilities* réseau. C'est pour ça que Nmap marche sans `sudo`, même pour `-O`.
+9. **La détection d'OS est une hypothèse.** Il faut lire l'empreinte, recouper (TTL, bannières), répéter le scan et vérifier sur la machine quand c'est possible.
+10. **Un pare-feu dégrade la détection**, et ses compteurs DROP révèlent le scan au défenseur.
+11. **Les erreurs passent par stderr** : `2>&1` pour les garder comme preuve.
+12. **Une bonne règle de détection naît de l'observation.** Regarder d'abord le trafic d'attaque, écrire des règles sur ce qu'un trafic légitime ne contient jamais, et **prédire le nombre d'alertes avant de lancer la règle**.
 
-## 6. État final du lab
+## 7. État final du lab
 
 - Toutes les modifications ont été **annulées** :
   - règles `iptables` supprimées ;
   - alias `eth0:1` supprimé ;
   - configuration Apache restaurée ;
   - serveur Python arrêté.
-- Les snapshots « 2.9 terminé » ont été pris sur Kali et sur Metasploitable.
-- **Prochaine étape :** commande 3 et la suite du domaine Reconnaissance.
+- Après la commande 3 : règles `iptables` de Metasploitable supprimées, Suricata installé sur Kali (non lancé en service), carte NAT de Kali **déconnectée** (`eth0 DOWN`).
+- Snapshots pris : « 2.9 terminé », « avant 3.6 », « Commande 3 terminée ».
+- **Prochaine étape :** commande 4 (`nmap -p-`, scanner les 65 535 ports TCP).
