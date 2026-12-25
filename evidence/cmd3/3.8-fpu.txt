@@ -1,4 +1,0 @@
-12:06:58.580881 IP 10.10.10.5.57775 > 10.10.10.10.21: Flags [FSPU], seq 3939520033, win 256, urg 0, options [wscale 10,nop,mss 265,TS val 4294967295 ecr 0,sackOK], length 0
-12:06:58.682120 IP 10.10.10.5.57779 > 10.10.10.10.1: Flags [FPU], seq 3939520033, win 65535, urg 0, options [wscale 15,nop,mss 265,TS val 4294967295 ecr 0,sackOK], length 0
-12:07:00.768873 IP 10.10.10.5.58031 > 10.10.10.10.21: Flags [FSPU], seq 3443845875, win 256, urg 0, options [wscale 10,nop,mss 265,TS val 4294967295 ecr 0,sackOK], length 0
-12:07:00.887054 IP 10.10.10.5.58035 > 10.10.10.10.1: Flags [FPU], seq 3443845875, win 65535, urg 0, options [wscale 15,nop,mss 265,TS val 4294967295 ecr 0,sackOK], length 0
