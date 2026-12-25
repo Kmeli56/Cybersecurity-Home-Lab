@@ -451,7 +451,24 @@ Two points explain why the ranking differs from a sort by CVSS score:
 
 ---
 
-## 9. Evidence Index
+## 9. MITRE ATT&CK Mapping
+
+This table describes how the lab activities would appear **if an adversary performed them**, and what a defender can do about each one. Reconnaissance before an intrusion falls under the **Reconnaissance** tactic (TA0043); the same scans run from a machine already inside a network fall under **Discovery** (TA0007).
+
+| Lab activity | ATT&CK technique | Defender's view (what to watch) | Mitigation |
+|---|---|---|---|
+| Host discovery (`-sn`, ARP/ICMP/TCP probes) | **T1595.001** Active Scanning: Scanning IP Blocks · **T1018** Remote System Discovery (from inside) | Bursts of ARP, ICMP or SYN packets from one source toward many addresses | Little can stop it outright (**M1056** Pre-compromise); reduce what answers, segment the network (**M1030**) |
+| Port and service scanning (`-sS`, `-p-`, `-sU`, `-sV`) | **T1046** Network Service Discovery | Firewall DROP counters spiking from one source (2,078 drops for one scan in 3.6); IDS scan signatures | **M1030** Network Segmentation, **M1031** Network Intrusion Prevention, **M1042** Disable or Remove Feature or Program |
+| Banner and version collection (`-sV`, NSE, manual IRC session) | **T1592.002** Gather Victim Host Information: Software | Connections that disconnect right after the banner; requests for `VERSION` or protocol probes | Minimize banners (`ServerTokens Prod`, `expose_php = Off`), patch, **M1042** |
+| OS fingerprinting (`-O`, TTL analysis) | **T1592.004** Gather Victim Host Information: Client Configurations | TCP packets with impossible flag combinations and fixed, artificial options (`mss 265`, `TS val 4294967295`) | **M1031**: the three Suricata rules of 3.9 detected **12 of 12** probes with no false positives |
+| Vulnerability correlation (versions → CVEs, NSE default scripts) | **T1595.002** Active Scanning: Vulnerability Scanning | Many short connections across services; probe signatures in IDS and service logs | Patch and remove vulnerable services; validate exposure regularly |
+| Backdoored vsftpd 2.3.4 and UnrealIRCd 3.2.8.1 found on the target | **T1195.002** Supply Chain Compromise: Compromise Software Supply Chain (adversary technique present in the target) | New or unexpected listening ports (`ndiff` alert, as in 7.B); software inventory showing versions from compromised windows | Verify signatures or hashes of downloaded software; keep a software inventory |
+
+**Key point for a SOC:** reconnaissance cannot be prevented completely, but it is **loud**. Firewall counters, IDS signatures for impossible TCP flags and a nightly `ndiff` of exposure turn it into early-warning alerts.
+
+---
+
+## 10. Evidence Index
 
 | File | Content |
 |---|---|
@@ -483,7 +500,7 @@ Two points explain why the ranking differs from a sort by CVSS score:
 | `screenshots/` | Screenshots referenced in this report |
 | `screenshots/erreurs/` | Troubleshooting evidence (errors and how they were fixed) |
 
-## 10. References
+## 11. References
 
 - NVD: [CVE-2011-2523](https://nvd.nist.gov/vuln/detail/CVE-2011-2523) · [CVE-2007-2447](https://nvd.nist.gov/vuln/detail/CVE-2007-2447) · [CVE-2010-2075](https://nvd.nist.gov/vuln/detail/CVE-2010-2075) · [CVE-2011-3192](https://nvd.nist.gov/vuln/detail/CVE-2011-3192) · [CVE-2010-4221](https://nvd.nist.gov/vuln/detail/CVE-2010-4221)
 - Debian Security Tracker: [CVE-2010-4221](https://security-tracker.debian.org/tracker/CVE-2010-4221)
@@ -491,4 +508,5 @@ Two points explain why the ranking differs from a sort by CVSS score:
 - UnrealIRCd advisory (cited by NVD): unrealsecadvisory.20100612
 - Nmap Reference Guide: [OS Detection](https://nmap.org/book/man-os-detection.html) · [Port Specification and Scan Order](https://nmap.org/book/man-port-specification.html) · [Ndiff](https://nmap.org/ndiff/)
 - Suricata documentation: [Rules](https://docs.suricata.io/en/latest/rules/)
+- MITRE ATT&CK: [T1595](https://attack.mitre.org/techniques/T1595/) · [T1046](https://attack.mitre.org/techniques/T1046/) · [T1592](https://attack.mitre.org/techniques/T1592/) · [T1018](https://attack.mitre.org/techniques/T1018/) · [T1195.002](https://attack.mitre.org/techniques/T1195/002/)
 - MITRE CWE: [CWE-306](https://cwe.mitre.org/data/definitions/306.html) · [CWE-319](https://cwe.mitre.org/data/definitions/319.html)
