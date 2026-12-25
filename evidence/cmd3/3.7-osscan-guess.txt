@@ -1,0 +1,38 @@
+Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-19 23:18 -0500
+Nmap scan report for 10.10.10.10
+Host is up (0.0032s latency).
+Not shown: 977 closed tcp ports (reset)
+PORT     STATE SERVICE
+21/tcp   open  ftp
+22/tcp   open  ssh
+23/tcp   open  telnet
+25/tcp   open  smtp
+53/tcp   open  domain
+80/tcp   open  http
+111/tcp  open  rpcbind
+139/tcp  open  netbios-ssn
+445/tcp  open  microsoft-ds
+512/tcp  open  exec
+513/tcp  open  login
+514/tcp  open  shell
+1099/tcp open  rmiregistry
+1524/tcp open  ingreslock
+2049/tcp open  nfs
+2121/tcp open  ccproxy-ftp
+3306/tcp open  mysql
+5432/tcp open  postgresql
+5900/tcp open  vnc
+6000/tcp open  X11
+6667/tcp open  irc
+8009/tcp open  ajp13
+8180/tcp open  unknown
+MAC Address: 08:00:27:BE:A8:A0 (Oracle VirtualBox virtual NIC)
+Device type: general purpose|WAP|switch|webcam|media device|VoIP phone
+Running (JUST GUESSING): Linux 2.6.X|2.4.X (97%), Linksys embedded (95%), Extreme Networks ExtremeXOS 15.X|12.X (94%), AXIS embedded (94%), LifeSize embedded (93%), ShoreTel embedded (93%)
+OS CPE: cpe:/o:linux:linux_kernel:2.6 cpe:/h:linksys:wrv54g cpe:/o:extremenetworks:extremexos:15.3 cpe:/o:extremenetworks:extremexos:12.5.1 cpe:/o:linux:linux_kernel:2.4 cpe:/h:shoretel:8800
+Aggressive OS guesses: Linux 2.6.9 - 2.6.33 (97%), Linux 2.6.22 (97%), Linux 2.6.22 - 2.6.23 (97%), Linksys WRV54G WAP (95%), Linux 2.6.19 - 2.6.36 (94%), Linux 2.6.31 (94%), Linux 2.6.9 - 2.6.24 (94%), Linux 2.6.9 - 2.6.30 (94%), Linux 2.6.13 - 2.6.32 (94%), Extreme Networks ExtremeXOS 12.5.1 or 15.3 (94%)
+No exact OS matches for host (test conditions non-ideal).
+Network Distance: 1 hop
+
+OS detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 4.60 seconds
