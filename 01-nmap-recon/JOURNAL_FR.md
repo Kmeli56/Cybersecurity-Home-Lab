@@ -451,7 +451,72 @@ Note d'affichage : la police du terminal affiche `->` sous forme de flèche `→
 
 ---
 
-## 6. Ce que j'ai appris
+## 6. Commandes 4 à 7 : couverture complète, UDP, triage et surveillance
+
+**Changement de stratégie.** Avec 140 commandes au programme, j'ai choisi de **prioriser les domaines utiles à un poste d'analyste SOC** (trafic réseau, journaux, threat hunting) et de faire les autres commandes en version **essentielle** : les 3 ou 4 exercices les plus formateurs, dont un tourné vers la défense. Les commandes 4 à 7 sont les premières faites dans ce format. Preuves : [`evidence/cmd4/`](evidence/cmd4/), [`evidence/cmd5/`](evidence/cmd5/), [`evidence/cmd6-7/`](evidence/cmd6-7/).
+
+### Commande 4 : `nmap -p-`, les 65 535 ports TCP
+
+**4.1.** `time sudo nmap -n -p- 10.10.10.10 | tee 4.1-tous-ports.txt` → **30 ports ouverts** en **18,06 s** (65 505 fermés, aucun filtré). `time` affichait 21,11 s, parce qu'il compte aussi la saisie du mot de passe `sudo`.
+
+**4.2.** Comparaison automatique avec le scan par défaut du 2.1 :
+```
+grep '/tcp.*open' ~/lab/notes/cmd2/2.1-versions.txt | cut -d/ -f1 | sort > 4.2-defaut.txt
+grep '/tcp.*open' 4.1-tous-ports.txt | cut -d/ -f1 | sort > 4.2-tous.txt
+comm -13 4.2-defaut.txt 4.2-tous.txt | tee 4.2-nouveaux.txt
+```
+**Erreur instructive :** une commande mal tapée (`cut -d /-f1`) visait par erreur `> 4.2-defaut.txt`. `cut` a échoué, mais **`>` avait déjà vidé le fichier** : `wc -l` affichait 0, et `comm` déclarait les 30 ports « nouveaux ». Après avoir recréé le fichier : **23, 30 et 7**. Les 7 ports invisibles au scan par défaut sont 3632, 6697, 8787, 39159, 39803, 52959 et 57196.
+
+![Fichier écrasé par >](screenshots/erreurs/4.2-fichier-ecrase-2.png)
+
+**4.9, le scan en deux temps** (la méthode d'audit réelle) :
+1. `sudo nmap -n -p- -T4 --min-rate 5000` → les mêmes 30 ports en 15,87 s (gain modeste sur un réseau local) ;
+2. `ports=$(grep '/tcp.*open' 4.9-etape1.txt | cut -d/ -f1 | paste -sd,)` → une ligne de 30 ports séparés par des virgules ;
+3. `sudo nmap -n -sV -sC -p$ports 10.10.10.10` → 137 s.
+
+| Port | Étiquette | Vrai service |
+|---|---|---|
+| 3632 | distccd | distccd v1 (GNU 4.2.4, Ubuntu) |
+| **6697** | ircs-u | **UnrealIRCd** : le serveur IRC piégé, sur un **second port** |
+| 8787 | msgsrvr | **Ruby DRb RMI** (l'étiquette était fausse) |
+| 39159, 52959, 57196 | unknown | status, mountd, nlockmgr : services RPC de NFS, ports **dynamiques** (confirmés par `rpcinfo`) |
+| 39803 | unknown | java-rmi |
+
+`-sC` a ajouté : **FTP anonyme autorisé**, **SSLv2** avec des chiffrements cassés sur le port 25, certificat **expiré depuis 2010** (nommé `ubuntu804-base`, ce qui confirme Ubuntu 8.04), **signature SMB désactivée**, **`VRFY`** activé, clé SSH **DSA**, version de BIND révélée.
+
+**Correction d'un constat :** l'horloge de Metasploitable était **à l'heure** (`ssl-date: -1s`). Le retard de 3 puis 10 jours observé avant venait **probablement** des restaurations d'état de la VM, pas d'un défaut permanent.
+
+### Commande 5 : `nmap -sU`, l'UDP
+
+| Exercice | Commande | Résultat |
+|---|---|---|
+| 5.1 | `-sU --top-ports 20` | 53 et 137 `open`, 69 et 138 `open\|filtered`, 16 `closed`, en **22,4 s**, soit plus longtemps que les 65 535 ports TCP |
+| 5.4 | `-sU -sV -p53,69,137,138` | 53 = BIND 9.4.2 ; 137 = NetBIOS « Microsoft Windows » ; 69 et 138 restent `open\|filtered` (106,5 s) |
+| 5.7 | `-sU -v --top-ports 100` | 107,4 s ; Nmap ralentit jusqu'à 800 ms entre les sondes (`11 out of 11 dropped probes`) |
+
+- **Vérité terrain :** `sudo netstat -ulnp` **sur Metasploitable** montre `xinetd` sur le port 69 et `nmbd` sur le 138. Les deux ports incertains étaient **ouverts**. **Erreur :** j'avais d'abord lancé `netstat` dans **Kali** (liste vide). Il faut toujours vérifier **sur quelle machine** on tape.
+- **La contradiction « OS: Windows »** vient de Samba, qui imite Windows. Toutes les autres preuves disent Linux : on l'écarte.
+- **La lenteur** s'explique par la limitation ICMP du noyau : `cat /proc/sys/net/ipv4/icmp_ratelimit` → **100**. Je m'attendais à 250 ou 1 000.
+- BIND écoute aussi en **IPv6** (`udp6 :::53`), ce qu'un scan IPv4 ne voit pas.
+
+![Erreur : netstat lancé sur la mauvaise machine](screenshots/erreurs/5.4-mauvaise-machine.png)
+
+### Commande 6 : `--top-ports`, le triage
+
+- `sudo nmap -n -F` (top 100) : **18 ports en 0,24 s**, contre 30 en 18 s pour `-p-`. Les **12 ports ratés** comprennent **le 1524** (shell root, risque n°1) et **les 6667 et 6697** (IRC piégé, risque n°3).
+- `grep -w -e 1524/tcp … /usr/share/nmap/nmap-services` : fréquence de 0,000276 pour le 1524, contre 0,484 pour le port 80 (environ 1 750 fois plus rare). Le 6697 et le 8787 sont à 0,000000.
+- **Stratégie retenue :** `-sn`, puis `--top-ports 100` sur les machines vivantes, puis `-p-` et `-sV -sC` sur les serveurs critiques.
+
+### Commande 7 : `--open`, des rapports lisibles et la surveillance
+
+- `sudo nmap -n --open --reason 10.10.10.0/24` : 3 machines vivantes, mais **seule Metasploitable** apparaît. Mon PC et Kali n'ont aucun port ouvert. REASON = `syn-ack ttl 64`. Rapport de 31 lignes au lieu de 42. J'avais tapé `10.10.10.10/24` : c'est le même réseau que `10.10.10.0/24`, mais la deuxième forme est la forme correcte.
+- **`ndiff`** : un scan de référence `-p- --open -oX`, puis `nc -l -p 5555 &` **sur Metasploitable**, puis un nouveau scan. `ndiff` a affiché **`+5555/tcp open personal-agent`**, et rien d'autre. Nettoyage : `kill %1` (netcat quitte avec `Exit 1`), puis `netstat -tlnp | grep 5555` ne renvoie plus rien.
+
+📸 Captures : `4.1-tous-ports-1/2`, `4.2-comparaison`, `4.9-etape1-1/2`, `4.9-variable`, `4.9-etape2-1` à `-4`, `5.1-udp-top20-1/2`, `5.4-udp-sv`, `5.4-verite-terrain`, `5.7-udp-top100`, `5.7-icmp-ratelimit`, `6.A-triage-1/2`, `6.B-frequences`, `7.A-sans-open`, `7.A-open`, `7.B-ndiff-1` à `-3`, `7.B-nettoyage`.
+
+---
+
+## 7. Ce que j'ai appris
 
 1. **Une version n'est pas une preuve.** Il faut vérifier trois choses :
    - la **période de compromission** (vsftpd, UnrealIRCd) ;
@@ -472,8 +537,14 @@ Note d'affichage : la police du terminal affiche `->` sous forme de flèche `→
 10. **Un pare-feu dégrade la détection**, et ses compteurs DROP révèlent le scan au défenseur.
 11. **Les erreurs passent par stderr** : `2>&1` pour les garder comme preuve.
 12. **Une bonne règle de détection naît de l'observation.** Regarder d'abord le trafic d'attaque, écrire des règles sur ce qu'un trafic légitime ne contient jamais, et **prédire le nombre d'alertes avant de lancer la règle**.
+13. **Le scan par défaut ne voit qu'environ 1,5 % des ports TCP.** Les services cachés n'apparaissent qu'avec `-p-`, et le scan en deux temps le rend rapide.
+14. **`open|filtered` ne veut pas dire « probablement fermé ».** Les deux ports UDP incertains étaient ouverts : il faut vérifier sur la machine.
+15. **Un triage est un outil de vitesse, pas un verdict** : le top 100 a raté deux des trois risques critiques.
+16. **`>` vide le fichier avant même que la commande s'exécute.** Relire le nom du fichier après `>`.
+17. **Toujours vérifier sur quelle machine on tape.**
+18. **`ndiff` entre deux scans XML** détecte toute nouvelle exposition : la base d'une surveillance simple.
 
-## 7. État final du lab
+## 8. État final du lab
 
 - Toutes les modifications ont été **annulées** :
   - règles `iptables` supprimées ;
@@ -481,5 +552,6 @@ Note d'affichage : la police du terminal affiche `->` sous forme de flèche `→
   - configuration Apache restaurée ;
   - serveur Python arrêté.
 - Après la commande 3 : règles `iptables` de Metasploitable supprimées, Suricata installé sur Kali (non lancé en service), carte NAT de Kali **déconnectée** (`eth0 DOWN`).
-- Snapshots pris : « 2.9 terminé », « avant 3.6 », « Commande 3 terminée ».
-- **Prochaine étape :** commande 4 (`nmap -p-`, scanner les 65 535 ports TCP).
+- Après la commande 7 : le netcat de test (port 5555) est arrêté et son absence vérifiée ; aucune autre modification de la cible.
+- Snapshots pris : « 2.9 terminé », « avant 3.6 », « Commande 3 terminée », « Commande 4 terminée », « Commande 5 terminée », « Commandes 4-7 terminées ».
+- **Prochaine étape :** commande 8 (`nmap --traceroute`).
