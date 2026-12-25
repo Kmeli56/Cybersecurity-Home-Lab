@@ -61,4 +61,5 @@ This repository records my practical work step by step. For each module you will
 - Detection engineering: packet analysis with tcpdump, custom Suricata rules validated against captured attack traffic
 - Scan strategy: fast triage versus full-port coverage, two-phase scanning, UDP service validation with host-side checks
 - Exposure monitoring: change detection between scans with `ndiff`
+- Threat-informed defense: mapping lab activity to MITRE ATT&CK techniques, with detections and mitigations
 - Evidence handling and professional reporting
